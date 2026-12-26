@@ -7,6 +7,14 @@
 - 調べている途中でも結果を表示
 - Windowsのライト / ダークモードに対応
 
+## ダウンロード
+
+[Releases](https://github.com/kmr-gks/FolderMosaic/releases/latest) から `FolderMosaic.exe` をダウンロードして実行してください。
+64ビット版のWindows 10 / 11で動き、.NETのインストールは不要です。
+
+署名のないexeなので、初回に「WindowsによってPCが保護されました」と出ることがあります。
+「詳細情報」→「実行」で起動できます。
+
 ## 使い方
 
 フォルダを選んで「調べる」を押します。起動時の引数でフォルダを渡すこともできます。
@@ -28,6 +36,14 @@
 ```powershell
 dotnet run --project src/FolderMosaic
 dotnet test
+```
+
+`main` へのプッシュごとに、GitHub Actionsがテストとexeの作成を行います。
+`v1.2.3` の形のタグをプッシュすると、exeがReleasesに公開されます。
+
+```powershell
+git tag v1.2.3
+git push origin v1.2.3
 ```
 
 - `src/FolderMosaic.Core`: 走査、集計、図の配置計算 (画面に依存しない)

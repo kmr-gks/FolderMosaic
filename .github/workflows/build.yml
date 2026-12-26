@@ -1,0 +1,74 @@
+name: Build
+
+# Every push and pull request is tested and built.
+# Pushing a tag such as v1.2.3 also publishes the exe on the Releases page.
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test FolderMosaic.slnx -c Release
+
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build a single exe that needs no .NET installation
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "0.0.0-ci.$env:GITHUB_RUN_NUMBER" }
+          dotnet publish src/FolderMosaic -c Release -r win-x64 --self-contained -o out `
+            -p:Version=$version `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=embedded
+      - uses: actions/upload-artifact@v7
+        with:
+          name: FolderMosaic-win-x64
+          path: out/FolderMosaic.exe
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [test, exe]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: FolderMosaic-win-x64
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<'NOTES'
+          `FolderMosaic.exe` をダウンロードして実行してください。インストールは不要です。
+
+          - 対応環境: 64ビット版のWindows 10 / 11
+          - 署名のないexeなので、初回に「WindowsによってPCが保護されました」と出ることがあります。「詳細情報」→「実行」で起動できます。
+          - [.NETランタイム](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) (MIT) を同梱しています。
+          NOTES
+          gh release create "$GITHUB_REF_NAME" FolderMosaic.exe \
+            --verify-tag --title "FolderMosaic $GITHUB_REF_NAME" --notes-file notes.md --generate-notes
