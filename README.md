@@ -1,0 +1,43 @@
+# FolderMosaic
+
+どのフォルダが容量を使っているかを、数字と面積で見られるWindowsアプリです。
+
+- 左の一覧: フォルダを大きい順に並べ、容量と割合を数字と棒で表示
+- 右の図 (ツリーマップ): 面積が大きさを表し、入れ子のフォルダもまとめて表示
+- 調べている途中でも結果を表示
+- Windowsのライト / ダークモードに対応
+
+## 使い方
+
+フォルダを選んで「調べる」を押します。起動時の引数でフォルダを渡すこともできます。
+
+| 操作 | 動作 |
+|---|---|
+| クリック | 選択 |
+| ダブルクリック、一覧でEnter | フォルダの中を見る |
+| Backspace、マウスの戻るボタン | 1つ上へ |
+| 右クリック | エクスプローラーで開く、パスのコピー |
+
+シンボリックリンクとジャンクションの先は、二重に数えないように除外します。
+図では枠と余白の分だけ、入れ子の面積が少し小さくなります。正確な値は数字で確認してください。
+
+## 開発
+
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) が必要です。
+
+```powershell
+dotnet run --project src/FolderMosaic
+dotnet test
+```
+
+- `src/FolderMosaic.Core`: 走査、集計、図の配置計算 (画面に依存しない)
+- `src/FolderMosaic`: WPFの画面
+- `tests/FolderMosaic.Core.Tests`: Coreのテスト
+
+図の配置には、Bruls、Huizing、van Wijk による squarified treemap (2000年) の手法を使っています。
+
+## ライセンス
+
+[MIT](LICENSE)
+
+[FolderSize](https://github.com/mrange/FolderSize) (Mårten Rånge) に着想を得て、別のアプリとして作りました。

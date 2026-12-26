@@ -1,0 +1,116 @@
+<Window x:Class="FolderMosaic.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FolderMosaic"
+        Title="FolderMosaic"
+        Width="1240" Height="780" MinWidth="820" MinHeight="460"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleIf" />
+        <ContextMenu x:Key="FolderMenu" x:Shared="False" Opened="OnMenuOpened">
+            <MenuItem Header="中を見る(_V)" Click="OnViewClick" />
+            <MenuItem Header="エクスプローラーで開く(_E)" Click="OnExploreClick" />
+            <MenuItem Header="パスをコピー(_C)" Click="OnCopyPathClick" />
+        </ContextMenu>
+    </Window.Resources>
+
+    <DockPanel Margin="16,10,16,8">
+        <Grid DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Content="フォルダを選ぶ(_O)…" Click="OnBrowseClick" />
+            <TextBox x:Name="PathBox" Grid.Column="1" Margin="8,0" VerticalContentAlignment="Center"
+                     KeyDown="OnPathKeyDown" AutomationProperties.Name="フォルダのパス" />
+            <Button x:Name="ScanButton" Grid.Column="2" MinWidth="96" Click="OnScanClick" Content="調べる(_S)" />
+            <ComboBox x:Name="MetricBox" Grid.Column="3" MinWidth="170" Margin="8,0,0,0"
+                      DisplayMemberPath="Label" SelectedValuePath="Metric"
+                      AutomationProperties.Name="比べる値" SelectionChanged="OnMetricChanged" />
+        </Grid>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <TextBlock x:Name="ProgressText" DockPanel.Dock="Right" Margin="16,0,0,0" />
+            <TextBlock TextTrimming="CharacterEllipsis"
+                       Text="面積と棒の長さが大きさを表します。ダブルクリックで中へ、Backspaceで上へ。" />
+        </DockPanel>
+
+        <DockPanel DockPanel.Dock="Top" Margin="0,12,0,10">
+            <Button x:Name="UpButton" Content="↑ 上へ" IsEnabled="False" VerticalAlignment="Center"
+                    Click="OnUpClick" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+                <TextBlock x:Name="TotalText" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="TotalDetail" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <ScrollViewer x:Name="TrailScroller" Margin="8,0,0,0" VerticalAlignment="Center"
+                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="Trail" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Padding="8,4" BorderThickness="0" Background="Transparent"
+                                        Click="OnTrailClick">
+                                    <TextBlock Text="{Binding Name}" />
+                                </Button>
+                                <TextBlock Text="›" Margin="2,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340" MinWidth="240" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition MinWidth="300" />
+            </Grid.ColumnDefinitions>
+
+            <ListBox x:Name="Contents" HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ContextMenu="{StaticResource FolderMenu}"
+                     AutomationProperties.Name="フォルダの内容 (大きい順)"
+                     SelectionChanged="OnRowSelected" MouseDoubleClick="OnRowDoubleClick" KeyDown="OnListKeyDown">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type local:ContentRow}">
+                        <Grid ToolTip="{Binding Details}" Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="56" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition Height="6" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="⚠" Margin="6,0,0,0"
+                                       Visibility="{Binding HasWarning, Converter={StaticResource VisibleIf}}" />
+                            <TextBlock Grid.Column="2" Text="{Binding ValueText}" FontWeight="SemiBold" Margin="10,0,0,0" />
+                            <TextBlock Grid.Column="3" Text="{Binding ShareText}" TextAlignment="Right" />
+                            <local:ShareBar Grid.Row="1" Grid.ColumnSpan="4" Share="{Binding Share}"
+                                            Height="4" VerticalAlignment="Bottom" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" />
+
+            <local:TreemapView x:Name="Map" Grid.Column="2" ContextMenu="{StaticResource FolderMenu}"
+                               AutomationProperties.Name="フォルダの内容 (面積)" />
+            <TextBlock x:Name="Message" Grid.Column="2" FontSize="18" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                       Text="フォルダを選んで「調べる」を押してください" />
+        </Grid>
+    </DockPanel>
+</Window>
