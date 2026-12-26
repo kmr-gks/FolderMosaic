@@ -7,15 +7,33 @@ internal static class TileText
 {
     public static string GetName(Tile tile) => tile.Kind switch
     {
-        TileKind.Files => "直下のファイル",
+        TileKind.Files => GetFilesName(tile.Folder),
         TileKind.Others => $"ほか {tile.Count:N0} フォルダ",
         _ => tile.Folder.Name,
     };
 
+    /// <summary>The name without a count, for when there is no room for the whole name.</summary>
+    public static string GetShortName(Tile tile) => tile.Kind switch
+    {
+        TileKind.Files => "ファイル",
+        TileKind.Others => "ほか",
+        _ => tile.Folder.Name,
+    };
+
+    /// <summary>Names the files directly in a folder, which are always shown together.</summary>
+    public static string GetFilesName(FolderNode folder) =>
+        $"ファイル {folder.GetOwn(FolderMetric.FileCount):N0}個";
+
     public static string Describe(Tile tile, FolderMetric metric, FolderNode viewed)
     {
         var share = GetShare(tile.Value, viewed.GetTotal(metric));
-        var heading = $"{GetName(tile)}\n{ValueFormatter.Format(tile.Value, metric)}　(表示中の {share:P1})";
+        var title = tile.Kind switch
+        {
+            TileKind.Files => $"「{tile.Folder.Name}」の直下の{GetName(tile)}",
+            TileKind.Others => $"「{tile.Folder.Name}」の小さなフォルダ {tile.Count:N0}個",
+            _ => GetName(tile),
+        };
+        var heading = $"{title}\n{ValueFormatter.Format(tile.Value, metric)}　(表示中の {share:P1})";
         return tile.Kind == TileKind.Folder ? $"{heading}\n{DescribeFolder(tile.Folder)}" : heading;
     }
 

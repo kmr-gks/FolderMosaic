@@ -73,8 +73,12 @@
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition MinWidth="300" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-            <ListBox x:Name="Contents" HorizontalContentAlignment="Stretch"
+            <ListBox x:Name="Contents" Grid.RowSpan="2" HorizontalContentAlignment="Stretch"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ContextMenu="{StaticResource FolderMenu}"
                      AutomationProperties.Name="フォルダの内容 (大きい順)"
@@ -83,6 +87,7 @@
                     <DataTemplate DataType="{x:Type local:ContentRow}">
                         <Grid ToolTip="{Binding Details}" Background="Transparent">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
@@ -92,25 +97,33 @@
                                 <RowDefinition />
                                 <RowDefinition Height="6" />
                             </Grid.RowDefinitions>
-                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="1" Text="⚠" Margin="6,0,0,0"
+                            <local:KindIcon Kind="{Binding Kind}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="2" Text="⚠" Margin="6,0,0,0"
                                        Visibility="{Binding HasWarning, Converter={StaticResource VisibleIf}}" />
-                            <TextBlock Grid.Column="2" Text="{Binding ValueText}" FontWeight="SemiBold" Margin="10,0,0,0" />
-                            <TextBlock Grid.Column="3" Text="{Binding ShareText}" TextAlignment="Right" />
-                            <local:ShareBar Grid.Row="1" Grid.ColumnSpan="4" Share="{Binding Share}"
+                            <TextBlock Grid.Column="3" Text="{Binding ValueText}" FontWeight="SemiBold" Margin="10,0,0,0" />
+                            <TextBlock Grid.Column="4" Text="{Binding ShareText}" TextAlignment="Right" />
+                            <local:ShareBar Grid.Row="1" Grid.ColumnSpan="5" Share="{Binding Share}" Kind="{Binding Kind}"
                                             Height="4" VerticalAlignment="Bottom" />
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
 
-            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" />
+            <GridSplitter Grid.Column="1" Grid.RowSpan="2" HorizontalAlignment="Stretch" Background="Transparent" />
 
             <local:TreemapView x:Name="Map" Grid.Column="2" ContextMenu="{StaticResource FolderMenu}"
                                AutomationProperties.Name="フォルダの内容 (面積)" />
             <TextBlock x:Name="Message" Grid.Column="2" FontSize="18" TextWrapping="Wrap" TextAlignment="Center"
                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                        Text="フォルダを選んで「調べる」を押してください" />
+
+            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="0,8,0,0">
+                <local:KindIcon Kind="Folder" />
+                <TextBlock Text="フォルダ (色の濃さは階層の深さ)" Margin="6,0,20,0" />
+                <local:KindIcon Kind="Files" />
+                <TextBlock Text="直下のファイル (まとめて表示)" Margin="6,0,0,0" />
+            </StackPanel>
         </Grid>
     </DockPanel>
 </Window>

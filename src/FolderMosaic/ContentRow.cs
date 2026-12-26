@@ -13,7 +13,9 @@ public sealed class ContentRow(FolderNode folder, bool isFiles) : INotifyPropert
 
     public bool IsFiles => isFiles;
 
-    public string Name => isFiles ? "直下のファイル" : folder.Name;
+    public string Name => isFiles ? TileText.GetFilesName(folder) : folder.Name;
+
+    public TileKind Kind => isFiles ? TileKind.Files : TileKind.Folder;
 
     public long Value { get; private set; }
 
