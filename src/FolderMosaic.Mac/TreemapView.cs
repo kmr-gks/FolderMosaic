@@ -12,6 +12,7 @@ public sealed class TreemapView : Control
 {
     private const double TextInset = 6;
     private const double LineHeight = 17;
+    private const double Baseline = 13;
     private const double MinLabelWidth = 34;
     private const double IconSpace = KindIcon.IconSize + 5;
     private const double MinIconTile = 22;
@@ -187,20 +188,20 @@ public sealed class TreemapView : Control
             var nameWidth = nameSpace - valueWidth - 10;
             if (nameWidth >= MinLabelWidth)
             {
-                drawing.DrawText(value, new Point(x + width - valueWidth, y));
+                DrawText(drawing, value, x + width - valueWidth, y);
                 nameSpace = nameWidth;
             }
 
-            drawing.DrawText(CreateName(tile, palette, nameSpace), new Point(x + IconSpace, y));
+            DrawText(drawing, CreateName(tile, palette, nameSpace), x + IconSpace, y);
             return;
         }
 
-        drawing.DrawText(CreateName(tile, palette, nameSpace), new Point(x + IconSpace, y));
+        DrawText(drawing, CreateName(tile, palette, nameSpace), x + IconSpace, y);
 
         // A number cut short would be misread, so it is shown whole or not at all.
         if (tile.Bounds.Height >= (2 * LineHeight) + 4 && valueWidth <= width + TextInset)
         {
-            drawing.DrawText(value, new Point(x, y + LineHeight));
+            DrawText(drawing, value, x, y + LineHeight);
         }
     }
 
@@ -215,14 +216,14 @@ public sealed class TreemapView : Control
         // The icon already says "files", so their size comes first.
         if (tile.Kind != TileKind.Files)
         {
-            drawing.DrawText(CreateName(tile, palette, width), new Point(x, y));
+            DrawText(drawing, CreateName(tile, palette, width), x, y);
             y += LineHeight;
         }
 
         var value = CreateText(ValueFormatter.Format(tile.Value, _metric), Regular, palette.Ink, MaxValueWidth);
         if (y + LineHeight <= tile.Bounds.Bottom && value.WidthIncludingTrailingWhitespace <= width + TextInset)
         {
-            drawing.DrawText(value, new Point(x, y));
+            DrawText(drawing, value, x, y);
         }
     }
 
@@ -234,6 +235,10 @@ public sealed class TreemapView : Control
             ? name
             : CreateText(TileText.GetShortName(tile), Strong, palette.Ink, width);
     }
+
+    /// <summary>Puts the baseline at a fixed height, as fonts differ in the space they leave above it.</summary>
+    private static void DrawText(DrawingContext drawing, FormattedText text, double x, double y) =>
+        drawing.DrawText(text, new Point(x, y + Baseline - text.Baseline));
 
     private FormattedText CreateText(string value, Typeface typeface, IBrush ink, double width) => new(
         value,
