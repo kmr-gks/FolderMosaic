@@ -39,6 +39,12 @@ public partial class MainWindow : Window
         MetricBox.SelectedValue = FolderMetric.PhysicalSize;
         PathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
+        if (Elevation.IsElevated)
+        {
+            Title += " (管理者)";
+            ElevateButton.Visibility = Visibility.Collapsed;
+        }
+
         Map.TileClicked += OnTileClicked;
         _refreshTimer.Tick += (_, _) => Refresh();
     }
@@ -411,6 +417,21 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) == true)
         {
             StartScan(dialog.FolderName);
+        }
+    }
+
+    private void OnElevateClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Elevation.TryStartElevated(_scanner?.Root.FullPath))
+            {
+                Close();
+            }
+        }
+        catch (Win32Exception error)
+        {
+            MessageBox.Show(this, error.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

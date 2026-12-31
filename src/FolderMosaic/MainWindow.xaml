@@ -21,6 +21,7 @@
                 <ColumnDefinition />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button Content="フォルダを選ぶ(_O)…" Click="OnBrowseClick" />
             <TextBox x:Name="PathBox" Grid.Column="1" Margin="8,0" VerticalContentAlignment="Center"
@@ -29,6 +30,15 @@
             <ComboBox x:Name="MetricBox" Grid.Column="3" MinWidth="170" Margin="8,0,0,0"
                       DisplayMemberPath="Label" SelectedValuePath="Metric"
                       AutomationProperties.Name="比べる値" SelectionChanged="OnMetricChanged" />
+            <Button x:Name="ElevateButton" Grid.Column="4" Margin="8,0,0,0" Click="OnElevateClick"
+                    AutomationProperties.Name="管理者として再起動"
+                    ToolTip="今のフォルダを、管理者の権限で調べ直します。読み取れないフォルダが減ります。">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE7EF;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                               Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <AccessText Text="管理者として再起動(_A)" />
+                </StackPanel>
+            </Button>
         </Grid>
 
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
