@@ -1,7 +1,7 @@
 name: Build
 
-# Every push and pull request is tested and built.
-# Pushing a tag such as v1.2.3 also publishes the exe on the Releases page.
+# Every push to main and every pull request is tested and built.
+# Pushing a tag such as v1.2.3 also publishes the apps on the Releases page.
 on:
   push:
     branches: [main]
@@ -17,13 +17,25 @@ env:
 
 jobs:
   test:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test FolderMosaic.slnx -c Release
+      - run: dotnet test tests/FolderMosaic.Core.Tests -c Release
+      - run: dotnet test tests/FolderMosaic.Mac.Tests -c Release
+        env:
+          SCREENSHOT_DIR: ${{ github.workspace }}/screenshots
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.os != 'windows-latest'
+        with:
+          name: screenshots-test-${{ matrix.os }}
+          path: screenshots
 
   exe:
     runs-on: windows-latest
@@ -48,27 +60,79 @@ jobs:
           path: out/FolderMosaic.exe
           if-no-files-found: error
 
+  mac-app:
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            os: macos-26
+          - arch: x64
+            os: macos-15-intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build an app that needs no .NET installation
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version=0.0.0-ci.$GITHUB_RUN_NUMBER; fi
+          sh packaging/mac/build-app.sh ${{ matrix.arch }} "$version" out
+      - name: Unpack the zip and start the app
+        run: |
+          mkdir -p check screenshots
+          ditto -x -k out/FolderMosaic-mac-${{ matrix.arch }}.zip check
+          app=check/FolderMosaic.app
+          codesign --verify --deep --strict "$app"
+          open "$app" --args /usr/share
+          sleep 12
+          screencapture -x screenshots/started.png || true
+          pgrep -x FolderMosaic
+          pkill -x FolderMosaic
+          # As root, like after "restart as administrator".
+          sudo "$app/Contents/MacOS/FolderMosaic" /private/var > root.log 2>&1 &
+          sleep 12
+          screencapture -x screenshots/elevated.png || true
+          pgrep -x FolderMosaic || { cat root.log; exit 1; }
+          sudo pkill -x FolderMosaic
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots-app-${{ matrix.arch }}
+          path: screenshots
+      - uses: actions/upload-artifact@v7
+        with:
+          name: FolderMosaic-mac-${{ matrix.arch }}
+          path: out/FolderMosaic-mac-${{ matrix.arch }}.zip
+          if-no-files-found: error
+
   release:
     if: github.ref_type == 'tag'
-    needs: [test, exe]
+    needs: [test, exe, mac-app]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: FolderMosaic-win-x64
+          pattern: FolderMosaic-*
+          merge-multiple: true
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           cat > notes.md <<'NOTES'
-          `FolderMosaic.exe` をダウンロードして実行してください。インストールは不要です。
+          | パソコン | ダウンロードするファイル |
+          |---|---|
+          | Windows 10 / 11 (64ビット) | `FolderMosaic.exe` |
+          | Mac (Appleシリコン) | `FolderMosaic-mac-arm64.zip` |
+          | Mac (Intel) | `FolderMosaic-mac-x64.zip` |
 
-          - 対応環境: 64ビット版のWindows 10 / 11
-          - 署名のないexeなので、初回に「WindowsによってPCが保護されました」と出ることがあります。「詳細情報」→「実行」で起動できます。
-          - [.NETランタイム](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) (MIT) を同梱しています。
+          - Windows: 実行するだけで使えます。「WindowsによってPCが保護されました」と出たら、「詳細情報」→「実行」で起動できます。
+          - Mac (macOS 15以降): zipを開き、アプリを「アプリケーション」に移します。初回は開けないと表示されるので、「システム設定」→「プライバシーとセキュリティ」→「このまま開く」で起動できます。
+          - 警告が出るのは、開発元の証明書で署名していないためです。
+          - [.NETランタイム](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) (MIT) を同梱しています。Mac版は [Avalonia](https://github.com/AvaloniaUI/Avalonia/blob/master/licence.md) (MIT) も使っています。
           NOTES
-          gh release create "$GITHUB_REF_NAME" FolderMosaic.exe \
+          gh release create "$GITHUB_REF_NAME" FolderMosaic.exe FolderMosaic-mac-arm64.zip FolderMosaic-mac-x64.zip \
             --verify-tag --title "FolderMosaic $GITHUB_REF_NAME" --notes-file notes.md --generate-notes

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>FolderMosaic</string>
+    <key>CFBundleDisplayName</key><string>FolderMosaic</string>
+    <key>CFBundleIdentifier</key><string>io.github.kmr-gks.FolderMosaic</string>
+    <key>CFBundleExecutable</key><string>FolderMosaic</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleVersion</key><string>@VERSION@</string>
+    <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+    <key>CFBundleDevelopmentRegion</key><string>ja</string>
+    <key>CFBundleLocalizations</key><array><string>ja</string></array>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSHumanReadableCopyright</key><string>Copyright (c) 2026 kmr-gks</string>
+    <key>NSDesktopFolderUsageDescription</key><string>デスクトップのフォルダの容量を調べます。</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>書類フォルダの容量を調べます。</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>ダウンロードフォルダの容量を調べます。</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>外付けディスクのフォルダの容量を調べます。</string>
+    <key>NSNetworkVolumesUsageDescription</key><string>ネットワーク上のフォルダの容量を調べます。</string>
+</dict>
+</plist>

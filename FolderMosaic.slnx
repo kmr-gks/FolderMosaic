@@ -2,8 +2,10 @@
   <Folder Name="/src/">
     <Project Path="src/FolderMosaic.Core/FolderMosaic.Core.csproj" />
     <Project Path="src/FolderMosaic/FolderMosaic.csproj" />
+    <Project Path="src/FolderMosaic.Mac/FolderMosaic.Mac.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FolderMosaic.Core.Tests/FolderMosaic.Core.Tests.csproj" />
+    <Project Path="tests/FolderMosaic.Mac.Tests/FolderMosaic.Mac.Tests.csproj" />
   </Folder>
 </Solution>

@@ -137,8 +137,8 @@ public partial class MainWindow : Window
     private void Open(FolderNode folder, FolderNode? selected = null)
     {
         _folder = folder;
+        _rows.Clear(); // May report that the old selection is gone, so set the new one afterwards.
         _selected = selected;
-        _rows.Clear();
         UpButton.IsEnabled = folder.Parent is not null;
 
         var trail = new List<FolderNode>();
