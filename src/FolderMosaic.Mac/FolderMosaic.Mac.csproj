@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The macOS app. It also starts on Windows, which is handy for working on the UI. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>FolderMosaic</AssemblyName>
+    <RootNamespace>FolderMosaic</RootNamespace>
+    <Version>0.1.0</Version>
+    <Authors>kmr-gks</Authors>
+    <Copyright>Copyright (c) 2026 kmr-gks</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FolderMosaic.Core\FolderMosaic.Core.csproj" />
+    <InternalsVisibleTo Include="FolderMosaic.Mac.Tests" />
+  </ItemGroup>
+
+  <!-- Wording and list rows are the same as in the Windows app. -->
+  <ItemGroup>
+    <Compile Include="..\FolderMosaic\TileText.cs" Link="Shared\TileText.cs" />
+    <Compile Include="..\FolderMosaic\ContentRow.cs" Link="Shared\ContentRow.cs" />
+  </ItemGroup>
+
+</Project>

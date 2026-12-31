@@ -4,35 +4,19 @@ using Microsoft.Win32.SafeHandles;
 
 namespace FolderMosaic.Core;
 
-/// <summary>One entry of a directory listing.</summary>
-internal readonly record struct DirectoryEntry(
-    string Name,
-    FileAttributes Attributes,
-    uint ReparseTag,
-    long Length,
-    DateTime CreationTimeUtc,
-    DateTime LastWriteTimeUtc)
-{
-    private const uint SymbolicLinkTag = 0xA000000C;
-    private const uint MountPointTag = 0xA0000003;
-
-    public bool IsDirectory => (Attributes & FileAttributes.Directory) != 0;
-
-    /// <summary>
-    /// Links and mount points lead to data that lives elsewhere, so counting them would count it twice.
-    /// Other reparse points, such as OneDrive files, are ordinary content.
-    /// </summary>
-    public bool IsLink =>
-        (Attributes & FileAttributes.ReparsePoint) != 0
-        && ReparseTag is SymbolicLinkTag or MountPointTag;
-}
-
 /// <summary>
 /// Lists directories through Win32. The .NET enumeration API does not expose the reparse tag,
 /// which is needed to tell links from cloud files.
 /// </summary>
-internal static partial class NativeDirectory
+internal static partial class WindowsDirectory
 {
+    private const uint SymbolicLinkTag = 0xA000000C;
+    private const uint MountPointTag = 0xA0000003;
+    private const FileAttributes RecallOnDataAccess = (FileAttributes)0x00400000;
+
+    private const FileAttributes PhysicalSizeDiffers =
+        FileAttributes.Compressed | FileAttributes.SparseFile | FileAttributes.Offline | RecallOnDataAccess;
+
     private const int FindExInfoBasic = 1;
     private const int FindExSearchNameMatch = 0;
     private const int FindFirstExLargeFetch = 2;
@@ -68,13 +52,7 @@ internal static partial class NativeDirectory
         {
             if (data.FileName is not ("." or ".."))
             {
-                yield return new DirectoryEntry(
-                    data.FileName,
-                    data.Attributes,
-                    data.Reserved0,
-                    ((long)data.FileSizeHigh << 32) | data.FileSizeLow,
-                    ToDateTime(data.CreationTime),
-                    ToDateTime(data.LastWriteTime));
+                yield return ToEntry(path, data);
             }
         }
         while (FindNextFile(handle, out data));
@@ -86,8 +64,29 @@ internal static partial class NativeDirectory
         }
     }
 
+    private static DirectoryEntry ToEntry(string path, in FindData data)
+    {
+        var isDirectory = (data.Attributes & FileAttributes.Directory) != 0;
+
+        // Other reparse points, such as OneDrive files, are ordinary content.
+        var isLink = (data.Attributes & FileAttributes.ReparsePoint) != 0
+            && data.Reserved0 is SymbolicLinkTag or MountPointTag;
+        var length = ((long)data.FileSizeHigh << 32) | data.FileSizeLow;
+        var physicalLength = !isDirectory && !isLink && (data.Attributes & PhysicalSizeDiffers) != 0
+            ? GetPhysicalSize(Path.Join(path, data.FileName)) ?? length
+            : length;
+        return new DirectoryEntry(
+            data.FileName,
+            isDirectory,
+            isLink,
+            length,
+            physicalLength,
+            ToDateTime(data.CreationTime),
+            ToDateTime(data.LastWriteTime));
+    }
+
     /// <summary>Space a compressed, sparse or cloud file takes on disk, or null if it can't be read.</summary>
-    public static long? GetPhysicalSize(string filePath)
+    private static long? GetPhysicalSize(string filePath)
     {
         var low = GetCompressedFileSize(ToExtendedPath(filePath), out var high);
         if (low == InvalidFileSize && Marshal.GetLastPInvokeError() != ErrorSuccess)

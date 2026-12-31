@@ -9,11 +9,6 @@ namespace FolderMosaic.Core;
 /// </summary>
 public sealed class FolderScanner
 {
-    private const FileAttributes RecallOnDataAccess = (FileAttributes)0x00400000;
-
-    private const FileAttributes PhysicalSizeDiffers =
-        FileAttributes.Compressed | FileAttributes.SparseFile | FileAttributes.Offline | RecallOnDataAccess;
-
     private readonly Channel<FolderNode> _queue = Channel.CreateUnbounded<FolderNode>();
     private readonly CancellationToken _cancellation;
     private long _pending = 1;
@@ -55,9 +50,13 @@ public sealed class FolderScanner
     internal static string NormalizePath(string path)
     {
         var trimmed = path.Trim().Trim('"');
-        if (trimmed.Length == 2 && trimmed[1] == ':')
+        if (OperatingSystem.IsWindows() && trimmed.Length == 2 && trimmed[1] == ':')
         {
             trimmed += '\\'; // "C:" alone would mean the current folder on that drive.
+        }
+        else if (!OperatingSystem.IsWindows() && (trimmed == "~" || trimmed.StartsWith("~/", StringComparison.Ordinal)))
+        {
+            trimmed = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + trimmed[1..];
         }
 
         return Path.TrimEndingDirectorySeparator(Path.GetFullPath(trimmed));
@@ -110,7 +109,7 @@ public sealed class FolderScanner
 
         try
         {
-            foreach (var entry in NativeDirectory.Enumerate(path))
+            foreach (var entry in DirectoryEntry.Enumerate(path))
             {
                 _cancellation.ThrowIfCancellationRequested();
 
@@ -136,9 +135,7 @@ public sealed class FolderScanner
                 if (!entry.IsLink)
                 {
                     size += entry.Length;
-                    physicalSize += (entry.Attributes & PhysicalSizeDiffers) != 0
-                        ? NativeDirectory.GetPhysicalSize(Path.Join(path, entry.Name)) ?? entry.Length
-                        : entry.Length;
+                    physicalSize += entry.PhysicalLength;
                 }
             }
         }
